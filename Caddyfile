@@ -1,0 +1,17 @@
+# Caddyfile for HTTPS development proxy
+
+localhost:443 {
+    tls internal
+    reverse_proxy app:5173
+}
+
+:443 {
+    tls internal {
+        on_demand
+    }
+    reverse_proxy app:5173
+}
+
+:80 {
+    redir https://{host}{uri} permanent
+}
