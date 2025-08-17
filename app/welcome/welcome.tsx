@@ -137,22 +137,53 @@ export function Welcome() {
           )}
           
           {permissionState === 'not-supported' && (
-            <div className="text-center text-red-600 dark:text-red-400">
-              Device orientation is not supported on this device/browser.
+            <div className="rounded-lg border border-red-200 p-6 dark:border-red-700 bg-red-50 dark:bg-red-900/20">
+              <div className="text-center text-red-600 dark:text-red-400">
+                Device orientation is not supported on this device/browser.
+              </div>
+            </div>
+          )}
+
+          {permissionState === 'needs-permission' && (
+            <div className="rounded-lg border border-blue-200 p-6 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 space-y-4">
+              <div className="text-center text-blue-800 dark:text-blue-300">
+                This device supports orientation sensing, but requires permission to access the sensors.
+              </div>
+              <div className="text-center">
+                <button
+                  onClick={requestPermission}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 font-medium"
+                >
+                  Enable Orientation Sensing
+                </button>
+              </div>
             </div>
           )}
           
           {permissionState === 'denied' && (
-            <div className="text-center space-y-4">
-              <div className="text-red-600 dark:text-red-400">
+            <div className="rounded-lg border border-red-200 p-6 dark:border-red-700 bg-red-50 dark:bg-red-900/20 space-y-4">
+              <div className="text-center text-red-600 dark:text-red-400">
                 Permission denied. Please grant permission to access device orientation.
               </div>
-              <button
-                onClick={requestPermission}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-              >
-                Request Permission
-              </button>
+              <div className="text-center">
+                <button
+                  onClick={requestPermission}
+                  className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600"
+                >
+                  Try Again
+                </button>
+              </div>
+            </div>
+          )}
+
+          {permissionState === 'no-sensor' && (
+            <div className="rounded-lg border border-yellow-200 p-6 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20">
+              <div className="text-center text-yellow-800 dark:text-yellow-300">
+                <div className="font-medium mb-2">No Motion Sensors Detected</div>
+                <div className="text-sm">
+                  This device appears to be a desktop computer or lacks motion sensors required for orientation detection.
+                </div>
+              </div>
             </div>
           )}
           
