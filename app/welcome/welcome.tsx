@@ -1,5 +1,66 @@
 import { useState, useEffect, useRef } from "react";
 
+const compassHeading = (alpha: number | null, beta: number | null, gamma: number | null): number | null => {
+  if (alpha === null || beta === null || gamma === null) return null;
+  
+  const degtorad = Math.PI / 180;
+  
+  const _x = beta * degtorad;
+  const _y = gamma * degtorad;
+  const _z = alpha * degtorad;
+  
+  const cX = Math.cos(_x);
+  const cY = Math.cos(_y);
+  const cZ = Math.cos(_z);
+  const sX = Math.sin(_x);
+  const sY = Math.sin(_y);
+  const sZ = Math.sin(_z);
+  
+  const Vx = -cZ * sY - sZ * sX * cY;
+  const Vy = -sZ * sY + cZ * sX * cY;
+  
+  let heading = Math.atan2(Vx, Vy);
+  
+  heading = heading * (180 / Math.PI);
+  
+  if (heading < 0) {
+    heading += 360;
+  }
+  
+  return Math.round(heading);
+};
+
+const detectOS = (): 'iphone' | 'android' | 'pc' => {
+  const userAgent = navigator.userAgent;
+  if (userAgent.indexOf('iPhone') > -1 || userAgent.indexOf('iPad') > -1 || userAgent.indexOf('iPod') > -1) {
+    return 'iphone';
+  } else if (userAgent.indexOf('Android') > -1) {
+    return 'android';
+  } else {
+    return 'pc';
+  }
+};
+
+const calculateCompassHeading = (alpha: number | null, beta: number | null, gamma: number | null, webkitCompassHeading?: number): number | null => {
+  const os = detectOS();
+  
+  if (os === 'iphone' && webkitCompassHeading !== undefined) {
+    return Math.round(webkitCompassHeading);
+  } else if (os === 'android' || os === 'pc') {
+    return compassHeading(alpha, beta, gamma);
+  } else {
+    return alpha !== null ? Math.round((360 - alpha) % 360) : null;
+  }
+};
+
+const getCardinalDirection = (heading: number | null): string => {
+  if (heading === null) return 'N/A';
+  
+  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  const index = Math.round(heading / 22.5) % 16;
+  return directions[index];
+};
+
 export function Welcome() {
   const [orientation, setOrientation] = useState<{
     alpha: number | null;
@@ -10,6 +71,7 @@ export function Welcome() {
     beta: null,
     gamma: null,
   });
+  const [compassHeading, setCompassHeading] = useState<number | null>(null);
   const [permissionState, setPermissionState] = useState<'checking' | 'granted' | 'denied' | 'not-supported' | 'needs-permission' | 'no-sensor'>('checking');
   const [isListening, setIsListening] = useState(false);
   const sensorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -43,6 +105,7 @@ export function Welcome() {
             beta: event.beta,
             gamma: event.gamma,
           });
+          setCompassHeading(calculateCompassHeading(event.alpha, event.beta, event.gamma, (event as any).webkitCompassHeading));
         }
       };
 
@@ -102,6 +165,7 @@ export function Welcome() {
           beta: event.beta,
           gamma: event.gamma,
         });
+        setCompassHeading(calculateCompassHeading(event.alpha, event.beta, event.gamma, (event as any).webkitCompassHeading));
       }
     };
 
@@ -190,29 +254,50 @@ export function Welcome() {
           {permissionState === 'granted' && (
             <div className="rounded-lg border border-gray-200 p-6 dark:border-gray-700 space-y-4">
               <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 text-center mb-4">
-                Rotation Values
+                Device Orientation & Compass
               </h2>
               
-              <div className="space-y-3 text-lg">
-                <div className="flex justify-between">
-                  <span className="text-gray-700 dark:text-gray-300">Alpha (Z-axis):</span>
-                  <span className="font-mono text-gray-900 dark:text-gray-100">
-                    {orientation.alpha !== null ? `${orientation.alpha.toFixed(1)}°` : 'N/A'}
-                  </span>
+              <div className="space-y-6">
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-700">
+                  <h3 className="text-lg font-semibold text-blue-800 dark:text-blue-300 mb-3 text-center">Compass Heading</h3>
+                  <div className="space-y-2 text-lg">
+                    <div className="flex justify-between">
+                      <span className="text-blue-700 dark:text-blue-300">Direction:</span>
+                      <span className="font-mono text-blue-900 dark:text-blue-100 font-bold">
+                        {compassHeading !== null ? `${compassHeading}°` : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-blue-700 dark:text-blue-300">Cardinal:</span>
+                      <span className="font-mono text-blue-900 dark:text-blue-100 font-bold">
+                        {getCardinalDirection(compassHeading)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                
-                <div className="flex justify-between">
-                  <span className="text-gray-700 dark:text-gray-300">Beta (X-axis):</span>
-                  <span className="font-mono text-gray-900 dark:text-gray-100">
-                    {orientation.beta !== null ? `${orientation.beta.toFixed(1)}°` : 'N/A'}
-                  </span>
-                </div>
-                
-                <div className="flex justify-between">
-                  <span className="text-gray-700 dark:text-gray-300">Gamma (Y-axis):</span>
-                  <span className="font-mono text-gray-900 dark:text-gray-100">
-                    {orientation.gamma !== null ? `${orientation.gamma.toFixed(1)}°` : 'N/A'}
-                  </span>
+
+                <div className="space-y-3 text-lg">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Raw Rotation Values</h3>
+                  <div className="flex justify-between">
+                    <span className="text-gray-700 dark:text-gray-300">Alpha (Z-axis):</span>
+                    <span className="font-mono text-gray-900 dark:text-gray-100">
+                      {orientation.alpha !== null ? `${orientation.alpha.toFixed(1)}°` : 'N/A'}
+                    </span>
+                  </div>
+                  
+                  <div className="flex justify-between">
+                    <span className="text-gray-700 dark:text-gray-300">Beta (X-axis):</span>
+                    <span className="font-mono text-gray-900 dark:text-gray-100">
+                      {orientation.beta !== null ? `${orientation.beta.toFixed(1)}°` : 'N/A'}
+                    </span>
+                  </div>
+                  
+                  <div className="flex justify-between">
+                    <span className="text-gray-700 dark:text-gray-300">Gamma (Y-axis):</span>
+                    <span className="font-mono text-gray-900 dark:text-gray-100">
+                      {orientation.gamma !== null ? `${orientation.gamma.toFixed(1)}°` : 'N/A'}
+                    </span>
+                  </div>
                 </div>
               </div>
               
