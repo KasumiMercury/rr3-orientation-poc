@@ -387,6 +387,50 @@ export function Welcome() {
     }
   };
 
+  // AbsoluteOrientationSensorからDeviceOrientationEventへの手動切り替え
+  const switchToDeviceOrientationEvent = async () => {
+    console.log('[Manual Switch] Starting switch from AbsoluteOrientationSensor to DeviceOrientationEvent');
+    
+    try {
+      if (absoluteSensorRef.current) {
+        console.log('[Manual Switch] Stopping AbsoluteOrientationSensor');
+        absoluteSensorRef.current.stop();
+        absoluteSensorRef.current = null;
+      }
+      
+      if (sensorTimeoutRef.current) {
+        clearTimeout(sensorTimeoutRef.current);
+        sensorTimeoutRef.current = null;
+      }
+      
+      setIsListening(false);
+      setQuaternion(null);
+      setOrientation({ alpha: null, beta: null, gamma: null });
+      setCompassHeading(null);
+      dataReceivedRef.current = false;
+      retryCountRef.current = 0;
+      
+      console.log('[Manual Switch] State reset complete');
+      
+      setSensorType('device-orientation');
+      
+      if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
+        console.log('[Manual Switch] DeviceOrientationEvent permission required');
+        setPermissionState('needs-permission');
+      } else {
+        console.log('[Manual Switch] DeviceOrientationEvent starting directly');
+        setPermissionState('granted');
+        startDeviceOrientationListening();
+      }
+      
+      console.log('[Manual Switch] Switch to DeviceOrientationEvent completed');
+      
+    } catch (error) {
+      console.error('[Manual Switch] Error during switch:', error);
+      setPermissionState('denied');
+    }
+  };
+
 
   return (
     <main className="flex items-center justify-center pt-16 pb-4">
@@ -551,6 +595,28 @@ export function Welcome() {
               <div className="text-sm text-gray-500 dark:text-gray-400 text-center mt-4">
                 {isListening ? 'Listening for orientation changes...' : 'Not listening'}
               </div>
+              
+              {/* AbsoluteOrientationSensor使用時の切り替えボタン */}
+              {sensorType === 'absolute-orientation' && (
+                <div className="border-t border-gray-200 dark:border-gray-600 pt-4 mt-4">
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4 border border-yellow-200 dark:border-yellow-700">
+                    <h4 className="text-sm font-medium text-yellow-800 dark:text-yellow-300 mb-2 text-center">
+                      Sensor Comparison
+                    </h4>
+                    <div className="text-xs text-yellow-700 dark:text-yellow-400 mb-3 text-center">
+                      Switch to DeviceOrientationEvent API for comparison or troubleshooting
+                    </div>
+                    <div className="text-center">
+                      <button
+                        onClick={switchToDeviceOrientationEvent}
+                        className="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 dark:bg-yellow-500 dark:hover:bg-yellow-600 text-sm font-medium transition-colors"
+                      >
+                        Switch to DeviceOrientationEvent
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
